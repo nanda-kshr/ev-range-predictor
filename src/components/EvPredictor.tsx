@@ -11,7 +11,6 @@ import {
   EV_MODELS,
   predictTrip,
   type DriveProfile,
-  type InterpolationMethod,
 } from "@/lib/evMath";
 import { EvCharts } from "@/components/EvCharts";
 
@@ -58,8 +57,6 @@ export function EvPredictor() {
   const [chargerCapKw, setChargerCapKw] = useState<number>(60);
   const [chargerGapKm, setChargerGapKm] = useState<number>(80);
   const [subintervals, setSubintervals] = useState<number>(40);
-  const [interpolationMethod, setInterpolationMethod] =
-    useState<InterpolationMethod>("spline");
 
   const model = useMemo(
     () => EV_MODELS.find((m) => m.id === modelId) ?? EV_MODELS[0],
@@ -81,7 +78,6 @@ export function EvPredictor() {
         chargerCapKw,
         chargerGapKm,
         subintervals,
-        interpolationMethod,
       }),
     [
       model,
@@ -96,7 +92,6 @@ export function EvPredictor() {
       chargerCapKw,
       chargerGapKm,
       subintervals,
-      interpolationMethod,
     ]
   );
 
@@ -464,7 +459,6 @@ export function EvPredictor() {
           />
           <EvCharts
             prediction={prediction}
-            interpolationMethod={interpolationMethod}
             reserveSoc={reserveSoc}
             targetSoc={targetSoc}
           />
@@ -475,65 +469,30 @@ export function EvPredictor() {
           <StepHeader
             step={4}
             title="Math behind the estimate"
-            subtitle="Compare Simpson's rule vs Trapezoidal rule, and switch how the charging curve is drawn."
+            subtitle="Compare Simpson's Rule vs Trapezoidal Rule for calculating total energy used."
           />
 
           <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5 sm:p-6 space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-5 border-b border-zinc-100 dark:border-zinc-800/80">
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <label htmlFor="subintervals" className="font-medium text-zinc-600 dark:text-zinc-400">
-                    Slices used for calculation (n)
-                  </label>
-                  <span className="font-mono font-medium">{subintervals}</span>
-                </div>
-                <input
-                  id="subintervals"
-                  type="range"
-                  min={4}
-                  max={120}
-                  step={2}
-                  value={subintervals}
-                  onChange={(e) => setSubintervals(Number(e.target.value))}
-                  className="w-full accent-emerald-600"
-                />
-                <p className="mt-1 text-[11px] text-zinc-400">
-                  More slices = smoother area calculation under the power curve.
-                </p>
+            <div className="pb-5 border-b border-zinc-100 dark:border-zinc-800/80 max-w-md">
+              <div className="flex justify-between text-xs mb-1.5">
+                <label htmlFor="subintervals" className="font-medium text-zinc-600 dark:text-zinc-400">
+                  Slices used for calculation (n)
+                </label>
+                <span className="font-mono font-medium">{subintervals}</span>
               </div>
-
-              <div>
-                <span className={`${LABEL_CLASS} mb-1.5`}>
-                  Charging curve style
-                </span>
-                <div className="grid grid-cols-2 rounded-lg bg-zinc-100 dark:bg-zinc-950 p-1 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setInterpolationMethod("spline")}
-                    className={`rounded-md py-1.5 text-xs font-medium transition ${
-                      interpolationMethod === "spline"
-                        ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm"
-                        : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    Cubic Spline
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInterpolationMethod("linear")}
-                    className={`rounded-md py-1.5 text-xs font-medium transition ${
-                      interpolationMethod === "linear"
-                        ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm"
-                        : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    Linear
-                  </button>
-                </div>
-                <p className="mt-1 text-[11px] text-zinc-400">
-                  Cubic Spline draws a smooth curve; Linear connects dots with straight lines.
-                </p>
-              </div>
+              <input
+                id="subintervals"
+                type="range"
+                min={4}
+                max={120}
+                step={2}
+                value={subintervals}
+                onChange={(e) => setSubintervals(Number(e.target.value))}
+                className="w-full accent-emerald-600"
+              />
+              <p className="mt-1 text-[11px] text-zinc-400">
+                More slices = smoother area calculation under the power curve.
+              </p>
             </div>
 
             <div className="overflow-x-auto">

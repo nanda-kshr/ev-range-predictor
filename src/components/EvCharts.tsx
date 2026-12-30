@@ -12,7 +12,7 @@ import {
   type ChartOptions,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import type { InterpolationMethod, TripPrediction } from "@/lib/evMath";
+import type { TripPrediction } from "@/lib/evMath";
 
 ChartJS.register(
   CategoryScale,
@@ -26,7 +26,6 @@ ChartJS.register(
 
 interface EvChartsProps {
   prediction: TripPrediction;
-  interpolationMethod: InterpolationMethod;
   reserveSoc: number;
   targetSoc: number;
 }
@@ -36,7 +35,6 @@ const TICK_COLOR = "#71717a";
 
 export function EvCharts({
   prediction,
-  interpolationMethod,
   reserveSoc,
   targetSoc,
 }: EvChartsProps) {
@@ -133,10 +131,7 @@ export function EvCharts({
     labels: prediction.chargeCurveDense.map((p) => p.soc),
     datasets: [
       {
-        label:
-          interpolationMethod === "spline"
-            ? "Cubic Spline Curve (kW)"
-            : "Linear Interpolated Curve (kW)",
+        label: "Charging Speed (kW)",
         data: prediction.chargeCurveDense.map((p) => p.powerKw),
         borderColor: "#059669",
         backgroundColor: prediction.chargeCurveDense.map((p) =>
@@ -285,18 +280,13 @@ export function EvCharts({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
-          <div className="mb-3 flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Charging Speed Slows Down After 80%
-              </h3>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Fast chargers drop speed as the battery fills up. Shaded area is your stop range ({reserveSoc}%–{targetSoc}%).
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-              {interpolationMethod === "spline" ? "Cubic spline fit" : "Linear fit"}
-            </span>
+          <div className="mb-3">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Charging Speed Slows Down After 80%
+            </h3>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Fast chargers drop speed as the battery fills up. Shaded area is your stop range ({reserveSoc}%–{targetSoc}%).
+            </p>
           </div>
           <div className="h-56">
             <Line data={chargeCurveData} options={chargeCurveOptions} />

@@ -14,8 +14,8 @@ EV Battery Range & Charging Predictor — a Next.js App Router web app modeling 
 
 ## Architecture
 - `src/lib/evMath.ts` — Pure numerical engine:
-  - `trapezoidalRule` & `simpsonsRule` for energy draw integration (`∫ P(t) dt`) and charge time integration (`∫ 1 / (η · P_chg(s)) ds`)
-  - `linearInterpolate` & `createCubicSplineEvaluator` (natural cubic spline) for DC fast-charging taper curves
+  - `trapezoidalRule` & `simpsonsRule` (with trailing 3/8 rule for odd `n >= 3`) for energy draw integration (`∫ P(t) dt`) and charge time integration (`∫ 1 / (η · P_chg(s)) ds`)
+  - `linearInterpolate` for simple DC fast-charging taper lookup between known speed points
   - `predictTrip` orchestrating physics model, thermal/AC penalties, integration comparison, and stop itinerary
   - `EV_MODELS` presets: Tata Nexon EV LR (45 kWh), MG ZS EV (50.3 kWh), Mahindra BE 6 (79 kWh), Hyundai Ioniq 5 (72.6 kWh)
 - `src/components/EvCharts.tsx` — Client component rendering 3 Chart.js line charts (Power/SoC, Charging Taper Curve, Cumulative Charge Time)

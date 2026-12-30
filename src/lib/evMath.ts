@@ -1,5 +1,4 @@
 export type DriveProfile = "highway" | "city" | "mixed";
-export type InterpolationMethod = "spline" | "linear";
 
 export interface ChargingPoint {
   soc: number; // 0..100 (%)
@@ -124,7 +123,6 @@ export interface TripParams {
   chargerCapKw: number; // station max rating in kW
   chargerGapKm: number; // typical distance between highway DC fast chargers
   subintervals: number; // n for Simpson / Trapezoidal
-  interpolationMethod: InterpolationMethod;
 }
 
 export interface PowerSample {
@@ -222,7 +220,7 @@ export function simpsonsRule(y: number[], a: number, b: number): number {
 }
 
 /**
- * Piecewise linear interpolation through sorted knots (x, y).
+ * Piecewise linear lookup through sorted charging speed points (soc, powerKw).
  */
 export function linearInterpolate(points: ChargingPoint[], x: number): number {
   if (points.length === 0) return 0;
@@ -238,69 +236,6 @@ export function linearInterpolate(points: ChargingPoint[], x: number): number {
     }
   }
   return points[points.length - 1].powerKw;
-}
-
-/**
- * Builds a Natural Cubic Spline evaluator through sorted knots (soc, powerKw).
- * Clamps output to >= 0.5 kW to prevent unphysical negative overshoot near steep taper.
- */
-export function createCubicSplineEvaluator(points: ChargingPoint[]): (x: number) => number {
-  const n = points.length;
-  if (n === 0) return () => 0;
-  if (n === 1) return () => points[0].powerKw;
-  if (n === 2) return (x) => linearInterpolate(points, x);
-
-  const xs = points.map((p) => p.soc);
-  const ys = points.map((p) => p.powerKw);
-
-  const h: number[] = new Array(n - 1);
-  for (let i = 0; i < n - 1; i++) {
-    h[i] = xs[i + 1] - xs[i];
-  }
-
-  const alpha: number[] = new Array(n).fill(0);
-  for (let i = 1; i < n - 1; i++) {
-    alpha[i] =
-      (3 / h[i]) * (ys[i + 1] - ys[i]) - (3 / h[i - 1]) * (ys[i] - ys[i - 1]);
-  }
-
-  const l: number[] = new Array(n).fill(0);
-  const mu: number[] = new Array(n).fill(0);
-  const z: number[] = new Array(n).fill(0);
-  l[0] = 1;
-
-  for (let i = 1; i < n - 1; i++) {
-    l[i] = 2 * (xs[i + 1] - xs[i - 1]) - h[i - 1] * mu[i - 1];
-    mu[i] = h[i] / l[i];
-    z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i];
-  }
-
-  l[n - 1] = 1;
-  const c: number[] = new Array(n).fill(0);
-  const b: number[] = new Array(n - 1).fill(0);
-  const d: number[] = new Array(n - 1).fill(0);
-
-  for (let j = n - 2; j >= 0; j--) {
-    c[j] = z[j] - mu[j] * c[j + 1];
-    b[j] = (ys[j + 1] - ys[j]) / h[j] - (h[j] * (c[j + 1] + 2 * c[j])) / 3;
-    d[j] = (c[j + 1] - c[j]) / (3 * h[j]);
-  }
-
-  return (x: number) => {
-    if (x <= xs[0]) return ys[0];
-    if (x >= xs[n - 1]) return ys[n - 1];
-
-    let i = n - 2;
-    for (let k = 0; k < n - 1; k++) {
-      if (x >= xs[k] && x <= xs[k + 1]) {
-        i = k;
-        break;
-      }
-    }
-    const dx = x - xs[i];
-    const value = ys[i] + b[i] * dx + c[i] * dx * dx + d[i] * dx * dx * dx;
-    return Math.max(0.5, value);
-  };
 }
 
 /**
@@ -445,7 +380,6 @@ export function predictTrip(params: TripParams): TripPrediction {
     chargerCapKw,
     chargerGapKm,
     subintervals,
-    interpolationMethod,
   } = params;
 
   const safeDistance = Math.max(0, tripDistanceKm);
@@ -512,12 +446,9 @@ export function predictTrip(params: TripParams): TripPrediction {
     avgWhPerKm > 0 ? (model.batteryKwh * 1000) / avgWhPerKm : model.headlineRangeKm;
   const rangeDropPct = ((model.headlineRangeKm - realisticRangeKm) / model.headlineRangeKm) * 100;
 
-  // Charging curve interpolation
+  // Charging curve (simple linear lookup between known speed points)
   const chargeCurveKnots = getCappedChargingCurve(model, chargerCapKw);
-  const evaluateCurve =
-    interpolationMethod === "spline"
-      ? createCubicSplineEvaluator(chargeCurveKnots)
-      : (x: number) => linearInterpolate(chargeCurveKnots, x);
+  const evaluateCurve = (x: number) => linearInterpolate(chargeCurveKnots, x);
 
   const chargeCurveDense: { soc: number; powerKw: number }[] = [];
   const chargeTimeSeries: { soc: number; minutes: number }[] = [];

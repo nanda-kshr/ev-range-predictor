@@ -4,7 +4,6 @@ import {
   computeAcLoadKw,
   computeChargingTimeMin,
   computeThermalPenalty,
-  createCubicSplineEvaluator,
   linearInterpolate,
   predictTrip,
   simpsonsRule,
@@ -56,19 +55,9 @@ describe("Charging curve interpolation", () => {
     expect(linearInterpolate(knots, 70)).toBeCloseTo(35.5, 8);
   });
 
-  it("passes exactly through measured knots for natural cubic spline", () => {
-    const spline = createCubicSplineEvaluator(knots);
-    for (const pt of knots) {
-      expect(spline(pt.soc)).toBeCloseTo(pt.powerKw, 8);
-    }
-  });
-
-  it("clamps spline and linear queries to endpoints outside [0, 100]", () => {
-    const spline = createCubicSplineEvaluator(knots);
+  it("clamps linear queries to endpoints outside [0, 100]", () => {
     expect(linearInterpolate(knots, -10)).toBe(knots[0].powerKw);
     expect(linearInterpolate(knots, 120)).toBe(knots[knots.length - 1].powerKw);
-    expect(spline(-10)).toBe(knots[0].powerKw);
-    expect(spline(120)).toBe(knots[knots.length - 1].powerKw);
   });
 
   it("computes realistic charging time for constant 50 kW curve", () => {
@@ -105,7 +94,6 @@ describe("Thermal & AC penalties and trip prediction", () => {
       chargerCapKw: 60,
       chargerGapKm: 70,
       subintervals: 40,
-      interpolationMethod: "spline",
     });
 
     expect(result.singleChargeReachable).toBe(false);
@@ -129,7 +117,6 @@ describe("Thermal & AC penalties and trip prediction", () => {
       chargerCapKw: 60,
       chargerGapKm: 80,
       subintervals: 20,
-      interpolationMethod: "linear",
     });
 
     expect(result.energySimpsonKwh).toBe(0);
@@ -153,7 +140,6 @@ describe("Thermal & AC penalties and trip prediction", () => {
       chargerCapKw: 30,
       chargerGapKm: 350,
       subintervals: 20,
-      interpolationMethod: "spline",
     });
 
     expect(result.rangeGapWarning).toBe(true);

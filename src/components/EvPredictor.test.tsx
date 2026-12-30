@@ -40,19 +40,6 @@ describe("EvPredictor", () => {
     ).toBeInTheDocument();
   });
 
-  it("switches interpolation mode between Cubic Spline and Linear", async () => {
-    const user = userEvent.setup();
-    render(<EvPredictor />);
-
-    const linearBtn = screen.getByRole("button", { name: /^Linear$/i });
-    await user.click(linearBtn);
-    expect(screen.getByText(/Linear fit/i)).toBeInTheDocument();
-
-    const splineBtn = screen.getByRole("button", { name: /Cubic Spline/i });
-    await user.click(splineBtn);
-    expect(screen.getByText(/Cubic spline fit/i)).toBeInTheDocument();
-  });
-
   it("shows range gap alert when charger gap exceeds usable leg range", async () => {
     const user = userEvent.setup();
     render(<EvPredictor />);
