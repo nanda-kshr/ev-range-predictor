@@ -46,7 +46,7 @@ export function EvCharts({
     labels: powerLabels,
     datasets: [
       {
-        label: "Power Draw (kW)",
+        label: "Power Used (kW)",
         data: prediction.samples.map((s) => Number(s.powerKw.toFixed(2))),
         borderColor: "#059669",
         backgroundColor: "rgba(5, 150, 105, 0.08)",
@@ -58,7 +58,7 @@ export function EvCharts({
         yAxisID: "yPower",
       },
       {
-        label: "Battery SoC (%)",
+        label: "Battery Left (%)",
         data: prediction.samples.map((s) => Number(s.socPct.toFixed(1))),
         borderColor: "#52525b",
         backgroundColor: "transparent",
@@ -86,7 +86,7 @@ export function EvCharts({
           usePointStyle: true,
           pointStyle: "circle",
           color: TICK_COLOR,
-          font: { size: 11, weight: 500 },
+          font: { size: 12, weight: 500 },
         },
       },
       tooltip: {
@@ -118,7 +118,7 @@ export function EvCharts({
         min: 0,
         max: 100,
         border: { display: false },
-        title: { display: true, text: "SoC (%)", color: TICK_COLOR, font: { size: 11 } },
+        title: { display: true, text: "Battery (%)", color: TICK_COLOR, font: { size: 11 } },
         ticks: { color: TICK_COLOR, font: { size: 11 } },
         grid: { drawOnChartArea: false },
       },
@@ -151,7 +151,7 @@ export function EvCharts({
         borderWidth: 2,
       },
       {
-        label: "Measured Knots (kW)",
+        label: "Known Speed Points",
         data: prediction.chargeCurveDense.map((p) =>
           knotMap.has(p.soc) ? knotMap.get(p.soc)! : null
         ),
@@ -180,7 +180,7 @@ export function EvCharts({
           usePointStyle: true,
           pointStyle: "circle",
           color: TICK_COLOR,
-          font: { size: 11, weight: 500 },
+          font: { size: 12, weight: 500 },
         },
       },
       tooltip: {
@@ -195,14 +195,14 @@ export function EvCharts({
       x: {
         border: { display: false },
         grid: { display: false },
-        title: { display: true, text: "State of Charge (%)", color: TICK_COLOR, font: { size: 11 } },
+        title: { display: true, text: "Battery Level (%)", color: TICK_COLOR, font: { size: 11 } },
         ticks: { maxTicksLimit: 11, color: TICK_COLOR, font: { size: 11 } },
       },
       y: {
         beginAtZero: true,
         border: { display: false },
         grid: { color: GRID_COLOR },
-        title: { display: true, text: "Power (kW)", color: TICK_COLOR, font: { size: 11 } },
+        title: { display: true, text: "Charging Speed (kW)", color: TICK_COLOR, font: { size: 11 } },
         ticks: { color: TICK_COLOR, font: { size: 11 } },
       },
     },
@@ -212,7 +212,7 @@ export function EvCharts({
     labels: prediction.chargeTimeSeries.map((p) => p.soc),
     datasets: [
       {
-        label: "Charge Time from 0% (min)",
+        label: "Minutes from 0%",
         data: prediction.chargeTimeSeries.map((p) => p.minutes),
         borderColor: "#3f3f46",
         backgroundColor: "rgba(63, 63, 70, 0.08)",
@@ -239,7 +239,7 @@ export function EvCharts({
           usePointStyle: true,
           pointStyle: "circle",
           color: TICK_COLOR,
-          font: { size: 11, weight: 500 },
+          font: { size: 12, weight: 500 },
         },
       },
       tooltip: {
@@ -254,7 +254,7 @@ export function EvCharts({
       x: {
         border: { display: false },
         grid: { display: false },
-        title: { display: true, text: "State of Charge (%)", color: TICK_COLOR, font: { size: 11 } },
+        title: { display: true, text: "Battery Level (%)", color: TICK_COLOR, font: { size: 11 } },
         ticks: { maxTicksLimit: 11, color: TICK_COLOR, font: { size: 11 } },
       },
       y: {
@@ -268,46 +268,57 @@ export function EvCharts({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div className="lg:col-span-2 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            Trip Power Draw &amp; Battery Depletion
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Battery Drain Along Your Trip
           </h3>
-          <span className="text-xs text-zinc-500">
-            Simpson&apos;s 1/3 &amp; Trapezoidal rules · n = {prediction.usedSubintervals}
-          </span>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Green shows how much power the car uses. Dashed grey shows your battery percentage dropping as you drive.
+          </p>
         </div>
         <div className="h-64">
           <Line data={powerSocData} options={powerSocOptions} />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            DC Fast-Charging Taper Curve
-          </h3>
-          <span className="text-xs text-zinc-500">
-            {interpolationMethod === "spline" ? "Cubic spline" : "Linear"} fit
-          </span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Charging Speed Slows Down After 80%
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Fast chargers drop speed as the battery fills up. Shaded area is your stop range ({reserveSoc}%–{targetSoc}%).
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              {interpolationMethod === "spline" ? "Cubic spline fit" : "Linear fit"}
+            </span>
+          </div>
+          <div className="h-56">
+            <Line data={chargeCurveData} options={chargeCurveOptions} />
+          </div>
         </div>
-        <div className="h-60">
-          <Line data={chargeCurveData} options={chargeCurveOptions} />
-        </div>
-      </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            Cumulative Charging Time
-          </h3>
-          <span className="text-xs text-zinc-500">
-            {reserveSoc}% → {targetSoc}% ≈ {prediction.singleStopChargeMin.toFixed(1)} min
-          </span>
-        </div>
-        <div className="h-60">
-          <Line data={chargeTimeData} options={chargeTimeOptions} />
+        <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-5">
+          <div className="mb-3">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              How Long Charging Takes
+            </h3>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Going from {reserveSoc}% to {targetSoc}% takes about{" "}
+              <strong className="text-zinc-700 dark:text-zinc-200">
+                {prediction.singleStopChargeMin.toFixed(0)} minutes
+              </strong>
+              . The last 20% takes noticeably longer.
+            </p>
+          </div>
+          <div className="h-56">
+            <Line data={chargeTimeData} options={chargeTimeOptions} />
+          </div>
         </div>
       </div>
     </div>
